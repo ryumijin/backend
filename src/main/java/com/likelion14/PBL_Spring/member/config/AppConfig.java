@@ -9,15 +9,15 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
-@Configuration
+//@Configuration
 public class AppConfig {
 
-    @Bean
+    //@Bean
     public MemberRepository memberRepository() {
         return new MemoryMemberRepository();
     }
 
-    @Bean
+    //@Bean
     public MemberService memberService() {
         return new MemberService(memberRepository());
     }
