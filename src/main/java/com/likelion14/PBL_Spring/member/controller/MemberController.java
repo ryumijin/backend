@@ -1,8 +1,6 @@
 package com.likelion14.PBL_Spring.member.controller;
 
-import com.likelion14.PBL_Spring.member.domain.role.Lion;
-import com.likelion14.PBL_Spring.member.domain.role.Role;
-import com.likelion14.PBL_Spring.member.domain.role.Staff;
+import com.likelion14.PBL_Spring.member.domain.Member;
 import com.likelion14.PBL_Spring.member.dto.*;
 import com.likelion14.PBL_Spring.member.service.MemberService;
 import org.springframework.boot.autoconfigure.graphql.GraphQlProperties;
@@ -13,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import javax.management.relation.Role;
 import java.util.List;
 
 @Tag(name="Member", description="멤버 관리 API")
@@ -26,89 +25,75 @@ public class MemberController {
         this.memberService = memberService;
     }
 
-    @Operation(summary = "Lion(아기사자) 등록")
+    // POST /members/lions - Lion 등록
     @PostMapping("/lions")
-    public ResponseEntity<LionResponse> createLion(@RequestBody LionCreateRequest request) {
-        Role lion = memberService.createLion(request);
-        if (lion == null) {
+    public ResponseEntity<MemberResponse> createLion(@RequestBody LionCreateRequest request) {
+        Member member = memberService.createLion(request);
+        if (member == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(LionResponse.from((Lion) lion));
+        return ResponseEntity.status(HttpStatus.CREATED).body(MemberResponse.from(member));
     }
 
-    @Operation(summary = "Staff(운영진) 등록")
+    // POST /members/staffs - Staff 등록
     @PostMapping("/staffs")
-    public ResponseEntity<StaffResponse> createStaff(@RequestBody StaffCreateRequest request) {
-        Role staff = memberService.createStaff(request);
-        if (staff == null) {
+    public ResponseEntity<MemberResponse> createStaff(@RequestBody StaffCreateRequest request) {
+        Member member = memberService.createStaff(request);
+        if (member == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(StaffResponse.from((Staff) staff));
+        return ResponseEntity.status(HttpStatus.CREATED).body(MemberResponse.from(member));
     }
 
-    @Operation(summary = "이름으로 단일 멤버 조회")
-    @GetMapping("/{name}")
-    public ResponseEntity<?> getMember(@PathVariable String name) {
-        Role member = memberService.searchByName(name);
+    // GET /members/{id} - 단건 조회
+    @GetMapping("/{id}")
+    public ResponseEntity<MemberResponse> getMember(@PathVariable Long id) {
+        Member member = memberService.findById(id);
         if (member == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok().body(toResponse(member));
+        return ResponseEntity.ok(MemberResponse.from(member));
     }
 
-    private Object toResponse(Role role) {
-        if (role instanceof Lion lion) {
-            return LionResponse.from(lion);
-        } else if (role instanceof Staff staff) {
-            return StaffResponse.from(staff);
-        }
-        return role;
-    }
-
-    @Operation(summary = "Lion 정보 수정")
-    @PutMapping("/lions/{name}")
-    public ResponseEntity<LionResponse> updateLion(@PathVariable String name,
+    // PUT /members/lions/{id} - Lion 수정
+    @PutMapping("/lions/{id}")
+    public ResponseEntity<MemberResponse> updateLion(@PathVariable Long id,
                                                    @RequestBody LionCreateRequest request) {
-        Role updated = memberService.updateLion(name, request);
+        Member updated = memberService.updateLion(id, request);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(LionResponse.from((Lion) updated));
+        return ResponseEntity.ok(MemberResponse.from(updated));
     }
 
-    @Operation(summary = "Staff 정보 수정")
-    @PutMapping("/staffs/{name}")
-    public ResponseEntity<StaffResponse> updateStaff(@PathVariable String name,
+    // PUT /members/staffs/{id} - Staff 수정
+    @PutMapping("/staffs/{id}")
+    public ResponseEntity<MemberResponse> updateStaff(@PathVariable Long id,
                                                      @RequestBody StaffCreateRequest request) {
-        Role updated = memberService.updateStaff(name, request);
+        Member updated = memberService.updateStaff(id, request);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(StaffResponse.from((Staff) updated));
+        return ResponseEntity.ok(MemberResponse.from(updated));
     }
 
-    @Operation(summary = "멤버 삭제")
-    @DeleteMapping("/{name}")
-    public ResponseEntity<Void>deleteMember(@PathVariable String name) {
-        boolean success = memberService.deleteMember(name);
+    // DELETE /members/{id} - 멤버 삭제
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void>deleteMember(@PathVariable Long id) {
+        boolean success = memberService.deleteMember(id);
         if (!success) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "전체 멤버 조회 또는 이름으로 검색")
+    // GET /members - 전체 조회
     @GetMapping
-    public ResponseEntity<?> getMembers(@RequestParam(required = false) String name) {
-        if (name != null) {
-            Role member = memberService.searchByName(name);
-            if (member == null) return ResponseEntity.notFound().build();
-            return ResponseEntity.ok(toResponse(member));
-        }
-        List<Object> response = memberService.getAllMembers().stream()
-                .map(this::toResponse)
+    public ResponseEntity<List<MemberResponse>> getAllMembers() {
+        List <MemberResponse> responses = memberService.getAllMembers().stream()
+                .map(MemberResponse::from)
                 .toList();
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(responses);
     }
 
 }
